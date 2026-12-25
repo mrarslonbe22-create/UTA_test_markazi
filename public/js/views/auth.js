@@ -1,53 +1,74 @@
-import { api } from '../api.js';
-import { state } from '../state.js';
-import { esc, $, btnBusy } from '../ui.js';
+import { html, useState, useEffect, store, set, session, get, post, inTg, tg, haptic, openLink } from '../core.js';
+import { Btn, Field, Logo, fail, toast } from '../ui.js';
 
-export function authView(view, { onAuth }) {
-  const c = state.config;
-  let mode = 'login';
-  view.innerHTML = `
-  <section class="hero">
-    <div>
-      <span class="badge primary">🎓 Universal o'quv test platformasi</span>
-      <h1 style="margin-top:14px">Bilimingni <em>sinab ko'r</em>, reytingda yuksal.</h1>
-      <p class="lead">${esc(c.tagline)}. Matematika, kimyo, biologiya, tarix, huquq, ingliz tili va ona tilidan minglab savollar — bepul va premium testlar.</p>
-      <div class="pill-row">${['📐 Matematika', '⚗️ Kimyo', '🧬 Biologiya', '🏛️ Tarix', '⚖️ Huquq', '🇬🇧 Ingliz tili', '📖 Ona tili'].map((s) => `<span class="sub-pill">${s}</span>`).join('')}</div>
-    </div>
-    <div class="card auth-card">
-      <div class="seg" role="tablist"><button data-m="login" class="on">Kirish</button><button data-m="register">Ro'yxatdan o'tish</button></div>
-      <form id="af" novalidate autocomplete="on">
-        <div id="err"></div>
-        <div class="field hide" id="fn"><label for="full_name">Ism va familiya</label><input class="input" id="full_name" name="name" autocomplete="name" placeholder="Masalan: Aziza Karimova" maxlength="80"></div>
-        <div class="field"><label for="username">Login</label><input class="input" id="username" name="username" autocomplete="username" placeholder="login" maxlength="40" autocapitalize="none" required></div>
-        <div class="field"><label for="password">Parol</label><input class="input" type="password" id="password" name="password" autocomplete="current-password" placeholder="Kamida 6 ta belgi" required></div>
-        <button class="btn primary lg block" id="submit" type="submit">Kirish</button>
-        <p class="hint center" style="margin:14px 0 0" id="swap">Hisobingiz yo'qmi? Ro'yxatdan o'ting — bu bepul.</p>
-      </form>
-    </div>
-  </section>
-  <section class="features">
-    ${[['🆓', 'Bepul va premium', 'Bepul testlarni cheklovsiz yeching, premium uchun oylik obuna oling.'], ['🏆', 'Umumiy reyting', 'Barcha o\'quvchilar orasida o\'rningizni biling, haftalik va oylik reytinglar.'],
-      ['📊', 'Shaxsiy natijalar', 'Har bir urinish saqlanadi: xatolarni ko\'rib chiqing va o\'sishni kuzating.'], ['🤖', 'AI test generatori', 'Ustozlar mavzu bersa, sun\'iy intellekt savollarni tayyorlaydi.']]
-      .map(([i, t, d]) => `<div class="feature"><div class="ico">${i}</div><h3>${t}</h3><p>${d}</p></div>`).join('')}
-  </section>`;
+const initData = () => tg?.initData || '';
+export function enter(r) { session.set(r.token); set({ user: r.user, gate: null }); haptic('success'); }
 
-  const setMode = (m) => {
-    mode = m;
-    view.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
-    $('#fn').classList.toggle('hide', m === 'login');
-    $('#submit').textContent = m === 'login' ? 'Kirish' : "Ro'yxatdan o'tish";
-    $('#password').autocomplete = m === 'login' ? 'current-password' : 'new-password';
-    $('#swap').textContent = m === 'login' ? "Hisobingiz yo'qmi? Ro'yxatdan o'ting — bu bepul." : "Login: lotin harflari, raqam, _ yoki . (3–30 ta belgi)";
-    $('#err').innerHTML = '';
+export function Auth() {
+  const [mode, setMode] = useState(store.account ? 'login' : 'register');
+  if (store.config.telegram_required && !inTg) return html`<main class="page" style="min-height:100vh;align-content:center;justify-items:center;text-align:center"><${Logo} /><h1>Ilova Telegram ichida ochiladi</h1><p class="muted">Botga kiring va «Start» tugmasini bosing.</p>${store.config.bot && html`<${Btn} icon="send" onClick=${() => openLink(`https://t.me/${store.config.bot}`)}>Botni ochish</${Btn}>`}</main>`;
+  const V = { register: Register, login: Login, reset: Reset }[mode];
+  return html`<main class="page" style="gap:24px;padding-top:calc(40px + var(--top))"><div class="stack"><${Logo} /><div><h1>UTA test markazi</h1><p class="muted">Test yeching, darslik ko'ring, o'sishingizni kuzating.</p></div></div><${V} setMode=${setMode} /></main>`;
+}
+
+function Register({ setMode }) {
+  const [v, setV] = useState({ full_name: '', nick: '', password: '' }), [nick, setNick] = useState(null), [err, setErr] = useState({});
+  const on = (k) => (x) => { setV((o) => ({ ...o, [k]: x })); setErr((o) => ({ ...o, [k]: null })); };
+  const good = /^[a-zA-Z0-9_.]{3,24}$/.test(v.nick);
+  useEffect(() => {
+    setNick(null); if (!good) return;
+    const t = setTimeout(async () => { try { setNick((await get(`/auth/nick/${v.nick}`)).free); } catch { /* server ro'yxatdan o'tishda baribir tekshiradi */ } }, 400);
+    return () => clearTimeout(t);
+  }, [v.nick]);
+  const submit = async () => {
+    const e = {};
+    if (v.full_name.trim().length < 2) e.full_name = 'Ism va familiyangizni yozing';
+    if (!good) e.nick = 'Lotin harflari, raqam, _ yoki nuqta. 3–24 ta belgi.';
+    if (v.password.length < 6) e.password = 'Kamida 6 ta belgi';
+    setErr(e); if (Object.keys(e).length) return haptic('error');
+    try { enter(await post('/auth/register', { ...v, initData: initData() })); toast('Xush kelibsiz!'); }
+    catch (x) { x.status === 409 && /band/.test(x.message) ? setErr({ nick: x.message }) : fail(x); }
   };
-  view.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
-  $('#af').onsubmit = async (e) => {
-    e.preventDefault();
-    const btn = $('#submit'); $('#err').innerHTML = '';
-    const body = { username: $('#username').value.trim(), password: $('#password').value };
-    if (mode === 'register') body.full_name = $('#full_name').value.trim();
-    btnBusy(btn, true, 'Kutilmoqda...');
-    try { const { user } = await api('/auth/' + mode, { method: 'POST', body }); onAuth(user); }
-    catch (err) { $('#err').innerHTML = `<div class="form-error" role="alert">${esc(err.message)}</div>`; btnBusy(btn, false); }
+  return html`<form class="stack" style="gap:16px" onSubmit=${(e) => { e.preventDefault(); submit(); }} novalidate>
+    <h2>Ro'yxatdan o'tish</h2>
+    <${Field} label="Ism va familiya" value=${v.full_name} onInput=${on('full_name')} error=${err.full_name} autocomplete="name" maxlength="60" />
+    <${Field} label="Nik" value=${v.nick} onInput=${(x) => on('nick')(x.replace(/\s/g, ''))} error=${err.nick || (nick === false ? 'Bu nik band. Boshqasini tanlang.' : '')} hint=${nick ? "Bu nik bo'sh, olishingiz mumkin" : 'Shu nik bilan kirasiz. Reytingda ham shu ko\'rinadi.'} autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" />
+    <${Field} label="Parol" type="password" value=${v.password} onInput=${on('password')} error=${err.password} hint="Kamida 6 ta belgi" autocomplete="new-password" />
+    <${Btn} cls="block" type="submit" onClick=${(e) => { e.preventDefault(); return submit(); }}>Ro'yxatdan o'tish</${Btn}>
+    <button type="button" class="link" style="justify-self:center" onClick=${() => setMode('login')}>Nikim bor, kirish</button></form>`;
+}
+function Login({ setMode }) {
+  const [v, setV] = useState({ nick: store.account || '', password: '' }), [err, setErr] = useState('');
+  const submit = async () => {
+    if (!v.nick || !v.password) return setErr('Nik va parolni yozing');
+    try { enter(await post('/auth/login', { ...v, initData: initData() })); }
+    catch (x) { haptic('error'); setErr(x.message); }
   };
+  return html`<form class="stack" style="gap:16px" onSubmit=${(e) => { e.preventDefault(); submit(); }} novalidate>
+    <h2>Kirish</h2>
+    <${Field} label="Nik" value=${v.nick} onInput=${(x) => { setErr(''); setV((o) => ({ ...o, nick: x.trim() })); }} autocomplete="username" autocapitalize="none" spellcheck="false" />
+    <${Field} label="Parol" type="password" value=${v.password} onInput=${(x) => { setErr(''); setV((o) => ({ ...o, password: x })); }} error=${err} autocomplete="current-password" />
+    <${Btn} cls="block" type="submit" onClick=${(e) => { e.preventDefault(); return submit(); }}>Kirish</${Btn}>
+    <div class="row wrap" style="justify-content:space-between">${store.account && html`<button type="button" class="link" onClick=${() => setMode('reset')}>Parol esimda yo'q</button>`}${!store.account && html`<button type="button" class="link" onClick=${() => setMode('register')}>Ro'yxatdan o'tish</button>`}</div></form>`;
+}
+function Reset({ setMode }) {
+  const [p, setP] = useState('');
+  const submit = async () => { if (p.length < 6) throw new Error('Parol kamida 6 ta belgi'); enter(await post('/auth/reset', { password: p, initData: initData() })); toast('Yangi parol saqlandi'); };
+  return html`<div class="stack" style="gap:16px"><h2>Yangi parol</h2><p>Bu Telegram akkaunt <b>${store.account}</b> nikiga ulangan, shuning uchun eski parolsiz yangilay olasiz.</p>
+    <${Field} label="Yangi parol" type="password" value=${p} onInput=${setP} hint="Kamida 6 ta belgi" autocomplete="new-password" />
+    <${Btn} cls="block" onClick=${submit}>Saqlash va kirish</${Btn}><button type="button" class="link" style="justify-self:center" onClick=${() => setMode('login')}>Ortga</button></div>`;
+}
+
+// Majburiy kanallar
+export function Gate() {
+  const list = store.gate || [];
+  const check = async () => {
+    const { channels } = await post('/gate/check');
+    if (!channels.length) { haptic('success'); return set({ gate: null }); }
+    set({ gate: channels }); haptic('error'); toast(`Hali qo'shilmagansiz: ${channels.map((c) => c.title).join(', ')}`, true);
+  };
+  useEffect(() => { const f = () => { if (!document.hidden) post('/gate/check').then((r) => { if (!r.channels.length) set({ gate: null }); }).catch(() => {}); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
+  return html`<main class="page" style="gap:24px;padding-top:calc(40px + var(--top))"><${Logo} /><div class="stack tight"><h1>Avval kanallarga qo'shiling</h1><p class="muted">Qo'shilgach shu yerga qayting va «Tekshirish»ni bosing.</p></div>
+    <div class="sheet form marks">${list.map((c) => html`<button type="button" key=${c.id} class="line" onClick=${() => openLink(c.url)}><span class="grow title">${c.title}</span><span class="link">Qo'shilish</span></button>`)}</div>
+    <${Btn} cls="block" onClick=${check}>Tekshirish</${Btn}></main>`;
 }

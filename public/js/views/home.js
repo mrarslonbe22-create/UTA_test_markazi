@@ -1,36 +1,41 @@
-import { api } from '../api.js';
-import { esc, testCard, skeletons, empty, ROLE } from '../ui.js';
+import { html, useState, useEffect, useLoad, useStore, go, LEVELS, left } from '../core.js';
+import { State, Icon, Logo, Ava, Paid, Empty, Btn, Seg } from '../ui.js';
 
-export async function homeView(view, { me, config }) {
-  const [subj, tests, stats, board] = await Promise.all([api('/subjects'), api('/tests?limit=6'), api('/me/stats'), api('/leaderboard')]);
-  const s = stats.summary;
-  const hour = new Date().getHours();
-  const greet = hour < 5 ? 'Xayrli tun' : hour < 12 ? 'Xayrli tong' : hour < 18 ? 'Xayrli kun' : 'Xayrli kech';
-  view.innerHTML = `<div class="page">
-    <div class="welcome">
-      <div class="row between" style="position:relative;z-index:1">
-        <div><h1>${greet}, ${esc(me.full_name.split(' ')[0])}! 👋</h1>
-          <div class="sub">${s.attempts ? 'Davom eting — har bir test sizni kuchliroq qiladi.' : 'Birinchi testingizni yeching va reytingga kiring!'}</div></div>
-        <a class="btn accent lg" href="#/tests">Test yechish →</a>
-      </div>
-      <div class="stat-row">
-        <div class="stat"><b>${s.attempts}</b><span>Yechilgan testlar</span></div>
-        <div class="stat"><b>${s.avg}%</b><span>O'rtacha natija</span></div>
-        <div class="stat"><b>${s.points}</b><span>Umumiy ball</span></div>
-        <div class="stat"><b>${s.rank ? '#' + s.rank : '—'}</b><span>Reytingdagi o'rin${s.participants ? ` (${s.participants} ta ichida)` : ''}</span></div>
-      </div>
-    </div>
-    ${!me.sub_active && me.role === 'student' ? `<a href="#/subscribe" class="card row between" style="margin-bottom:8px;background:var(--accent-soft);border-color:var(--accent);color:var(--ink)">
-      <span>⭐ <b>Premium obuna</b> — barcha pullik testlar ochiladi. Narxi: <b>${esc(config.price)}</b>/oy</span><span class="btn sm accent">Batafsil</span></a>` : ''}
-    <section class="section"><div class="row between"><h2>Fanlar</h2><a href="#/tests">Hammasi →</a></div>
-      <div class="grid auto">${subj.subjects.map((x) => `<a class="subject-card" href="#/tests?subject=${x.id}" style="--c:${esc(x.color)}">
-        <span class="s-ico">${esc(x.icon)}</span><span><b>${esc(x.name)}</b><span class="muted small">${x.tests} ta test</span></span></a>`).join('')}</div></section>
-    <div class="home-split">
-      <section><div class="row between" style="margin-bottom:14px"><h2 style="margin:0">Yangi testlar</h2><a href="#/tests">Barchasi →</a></div>
-        ${tests.tests.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${tests.tests.map(testCard).join('')}</div>` : empty('📭', 'Hozircha testlar yo\'q', 'Tez orada ustozlar qo‘shadi')}</section>
-      <section class="card"><div class="row between"><h3 style="margin:0">🏆 Reyting — top 5</h3><a href="#/leaderboard" class="small">Hammasi</a></div>
-        <div class="stack" style="margin-top:14px;gap:10px">${board.rows.slice(0, 5).map((r) => `<div class="row" style="${r.me ? 'background:var(--primary-soft);border-radius:12px;padding:6px' : 'padding:6px'}">
-          <span class="rank ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</span><span class="grow"><b>${esc(r.full_name)}</b></span><b>${r.points}</b></div>`).join('') || '<div class="muted">Hali natijalar yo‘q</div>'}
-          ${board.me && board.me.rank > 5 ? `<div class="row" style="background:var(--primary-soft);border-radius:12px;padding:6px"><span class="rank">${board.me.rank}</span><span class="grow"><b>Siz</b></span><b>${board.me.points}</b></div>` : ''}</div></section>
-    </div></div>`;
+const Dots = ({ avg }) => html`<span class="dots" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => html`<i key=${n} class=${avg !== null && avg >= n * 20 - 10 ? 'on' : ''}></i>`)}</span>`;
+
+export function Home() {
+  const { user, config } = useStore(), load = useLoad('/subjects');
+  const until = user.role === 'teacher' ? user.teacher_until : user.student_until, d = until && left(until);
+  return html`<main class="page tabs-on">
+    <header class="head"><${Logo} sm /><b class="grow" style="font-family:var(--display)">test markazi</b><a href="#/profil" aria-label="Profil" onClick=${(e) => { e.preventDefault(); go('/profil'); }}><${Ava} src=${user.avatar} name=${user.full_name} size=${40} /></a></header>
+    <h1>Salom, ${user.full_name.split(' ')[0]}</h1>
+    ${config.announcement && html`<div class="note form pre">${config.announcement}</div>`}
+    ${d !== null && d !== false && until && d <= 3 && html`<button type="button" class="note bad row" onClick=${() => go('/obuna')}><${Icon} n="clock" /><span class="grow">Obunangiz ${d > 0 ? `${d} kundan keyin tugaydi` : 'tugadi'}</span><${Icon} n="next" s /></button>`}
+    <${State} load=${load}>${({ subjects, open }) => html`<div class="stack" style="gap:20px">
+      ${open && html`<button type="button" class="note row" onClick=${() => go(`/yechish/${open.id}`)}><${Icon} n="pen" /><span class="grow"><b>Yakunlanmagan test</b><br /><span class="small">${open.title}</span></span><span class="link">Davom etish</span></button>`}
+      <section class="stack"><h2>Fanlar</h2><div class="sheet form marks">${subjects.map((s) => html`<button type="button" key=${s.id} class="line" onClick=${() => go(`/fan/${s.id}`)}>
+        <span class="glyph" aria-hidden="true">${s.glyph}</span><span class="grow"><span class="title">${s.name}</span><br /><span class="small muted">${s.tests ? `${s.tests} ta test${s.done ? `, ${s.done} tasi yechilgan` : ''}` : "Test hali yo'q"}</span></span>
+        <span class="right" style="flex:none">${s.avg !== null ? html`<${Dots} avg=${s.avg} /><br /><span class="small muted num">o'rtacha ${s.avg}%</span>` : html`<${Dots} avg=${null} />`}</span></button>`)}</div></section>
+    </div>`}</${State}></main>`;
+}
+
+export function TestRow({ t, subject }) {
+  const done = t.my_attempts > 0;
+  return html`<button type="button" class="line" onClick=${() => go(`/test/${t.id}`)}>
+    <span class=${`bubble ${done ? 'on' : ''}`} aria-hidden="true"><span style="font-size:.75rem" class="num">${done ? t.best : t.questions}</span></span>
+    <span class="grow"><span class="title">${t.title}</span><br /><span class="small muted">${subject ? `${t.subject}, ` : ''}${t.questions} savol${t.time_limit ? `, ${t.time_limit} daqiqa` : ''}, ${LEVELS[t.level].toLowerCase()}${done ? `. Natijangiz ${t.best}%` : ''}</span></span><${Paid} on=${t.is_paid} /></button>`;
+}
+
+export function Subject({ id }) {
+  const subs = useLoad('/subjects'), [type, setType] = useState('all'), [q, setQ] = useState(''), [s, setS] = useState('');
+  useEffect(() => { const t = setTimeout(() => setS(q.trim()), 350); return () => clearTimeout(t); }, [q]);
+  const load = useLoad(`/tests?subject=${id}&type=${type}&q=${encodeURIComponent(s)}`);
+  const sub = subs.data?.subjects.find((x) => x.id === Number(id));
+  return html`<main class="page tabs-on">
+    <header class="head"><button type="button" class="icon-btn" style="margin-left:-10px" aria-label="Orqaga" onClick=${() => go('/')}><${Icon} n="back" /></button><h1 class="grow">${sub?.name || ''}</h1><span class="glyph right" aria-hidden="true">${sub?.glyph}</span></header>
+    ${sub && (sub.videos > 0 || sub.books > 0) && html`<button type="button" class="sheet pad row" onClick=${() => go(`/darslik?fan=${id}`)}><${Icon} n="book" /><span class="grow title">Darsliklar<br /><span class="small muted">${[sub.videos && `${sub.videos} ta video`, sub.books && `${sub.books} ta qo'llanma`].filter(Boolean).join(', ')}</span></span><${Icon} n="next" s /></button>`}
+    <div class="search"><${Icon} n="search" /><input class="input" type="search" placeholder="Test nomi yoki mavzu" aria-label="Test qidirish" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
+    <${Seg} label="Test turi" value=${type} onChange=${setType} options=${[['all', 'Hammasi'], ['new', 'Yechilmagan'], ['free', 'Bepul'], ['paid', 'Pullik']]} />
+    <${State} load=${load}>${({ tests, more }) => (tests.length ? html`<div class="sheet form">${tests.map((t) => html`<${TestRow} key=${t.id} t=${t} />`)}</div>${more && html`<p class="muted small center">Oxirgi 30 ta test ko'rsatildi. Qolganini qidiruv orqali toping.</p>`}`
+      : html`<${Empty} title=${s ? 'Hech narsa topilmadi' : type === 'new' ? 'Hamma testni yechibsiz' : "Bu yerda hali test yo'q"}>${(s || type !== 'all') && html`<${Btn} cls="quiet sm" onClick=${() => { setQ(''); setType('all'); }}>Hamma testlar</${Btn}>`}</${Empty}>`)}</${State}></main>`;
 }

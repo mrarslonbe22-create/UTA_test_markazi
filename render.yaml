@@ -1,0 +1,20 @@
+# Render → New → Blueprint orqali o'rnatiladi. Maxfiy qiymatlar (sync: false) o'rnatish paytida so'raladi.
+services:
+  - type: web
+    name: uta-markazi
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: "24" }
+      - { key: ADMIN_LOGIN, value: maxsudali_00 }
+      - { key: ADMIN_TELEGRAM, value: Maxsudali_00 }
+      - { key: KEEP_AWAKE, value: "true" }
+      - { key: APP_SECRET, generateValue: true }
+      - { key: BOT_TOKEN, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
