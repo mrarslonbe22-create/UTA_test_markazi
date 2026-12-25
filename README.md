@@ -52,5 +52,5 @@ node test/lib/tg-preview.js   # Telegram rejimini brauzerda ko'rish
 ## Kod tuzilishi
 
 - `server/` — Express server. `bot.js` bot, `auth.js` kirish va obuna, `ai.js` AI bilan test tuzish, `jobs.js` eslatma va zaxira, `routes/` so'rovlar
-- `public/` — ilova. `js/views/` ekranlar, `css/app.css` dizayn
+- `public/` — ilova. `js/views/` ekranlar, `css/base.css` va `css/screens.css` dizayn, `img/e/` belgilar (Fluent Emoji, MIT)
 - `test/` — sinovlar, `scripts/restore.js` — zaxiradan tiklash

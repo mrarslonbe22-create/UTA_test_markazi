@@ -241,9 +241,9 @@ export const DEFAULTS = {
   auto_backup: true,
   teacher_perms: { manual: true, ai: true, paid: true, materials: true },
   tariffs: [
-    { name: "O'quvchi, 1 oy", target: 'student', price: "narxini adminda so'rang", note: "Barcha pullik test va darsliklar 30 kun ochiq" },
-    { name: 'Bir martalik test', target: 'student', price: "narxini adminda so'rang", note: 'Bitta pullik testni bir marta yechish' },
-    { name: "O'qituvchi, 1 oy", target: 'teacher', price: "narxini adminda so'rang", note: "Test tuzish, AI va darslik joylash 30 kun" }
+    { name: "O'quvchi, 1 oy", target: 'student', price: "Narxini so'rang", note: "Barcha pullik test va darsliklar 30 kun ochiq" },
+    { name: 'Bir martalik test', target: 'student', price: "Narxini so'rang", note: 'Bitta pullik testni bir marta yechish' },
+    { name: "O'qituvchi, 1 oy", target: 'teacher', price: "Narxini so'rang", note: "Test tuzish, AI va darslik joylash 30 kun" }
   ]
 };
 let cache = null;

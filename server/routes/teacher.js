@@ -18,7 +18,7 @@ const ownTest = async (req) => {
 
 r.get('/teacher/tests', async (req, res) => {
   const all = isOwner(req.user) && req.query.all === '1';
-  const rows = await q(`SELECT t.id, t.title, t.status, t.is_paid, t.updated_at, t.author_id, s.name AS subject, s.glyph, u.nick AS author,
+  const rows = await q(`SELECT t.id, t.title, t.status, t.is_paid, t.updated_at, t.author_id, s.name AS subject, s.slug, u.nick AS author,
       (SELECT count(*)::int FROM questions x WHERE x.test_id=t.id AND NOT x.removed) AS questions,
       (SELECT count(*)::int FROM attempts a WHERE a.test_id=t.id AND a.finished_at IS NOT NULL) AS plays,
       (SELECT count(*)::int FROM reports p JOIN questions x ON x.id=p.question_id WHERE x.test_id=t.id AND NOT p.done) AS reports

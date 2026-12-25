@@ -12,11 +12,11 @@ export function youtubeId(url) {
   const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?![\w-])/.exec(s);
   return m ? m[1] : null;
 }
-const LIST = `SELECT m.*, s.name AS subject, u.nick AS author, f.size, f.name AS file_name, f.mime, (f.data IS NOT NULL) AS stored
+const LIST = `SELECT m.*, s.name AS subject, s.slug, u.nick AS author, f.size, f.name AS file_name, f.mime, (f.data IS NOT NULL) AS stored
   FROM materials m JOIN subjects s ON s.id=m.subject_id JOIN users u ON u.id=m.author_id LEFT JOIN files f ON f.id=m.file_id`;
 const view = (m, u) => {
   const mine = m.author_id === u.id || isOwner(u), open = !m.is_paid || mine || hasPremium(u);
-  return { id: m.id, kind: m.kind, title: m.title, note: m.note, subject_id: m.subject_id, subject: m.subject, author: m.author, is_paid: m.is_paid, mine, locked: !open, created_at: m.created_at,
+  return { id: m.id, kind: m.kind, title: m.title, note: m.note, subject_id: m.subject_id, subject: m.subject, slug: m.slug, author: m.author, is_paid: m.is_paid, mine, locked: !open, created_at: m.created_at,
     size: m.size, file_name: m.file_name, youtube: open ? m.youtube : null, file_id: mine ? m.file_id : null,
     url: open && m.file_id && (m.kind === 'image' || m.stored || m.size <= 20 * MB) ? fileUrl(m.file_id) : null, sendable: m.kind === 'book' && tgOn() };
 };

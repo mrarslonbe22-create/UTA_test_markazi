@@ -1,5 +1,5 @@
 import { html, render, useEffect, useStore, useRoute, set, store, session, get, post, go, tg, inTg, startPath, ROOTS, ApiError } from './core.js';
-import { Icon, Logo, Toasts, Confirms, Btn } from './ui.js';
+import { Icon, Logo, Toasts, Confirms, Btn, Ava, Theme } from './ui.js';
 import { Auth, Gate } from './views/auth.js';
 import { Home, Subject } from './views/home.js';
 import { TestInfo, Take, Result } from './views/test.js';
@@ -18,11 +18,19 @@ const ROUTES = [
 
 const allowed = (need, u) => !need || (need === 'owner' ? u.role === 'owner' : need === 'staff' ? u.staff : u.role !== 'student');
 
+const menu = (user) => [['/', 'Bosh sahifa', 'sheet'], ['/darslik', 'Darsliklar', 'book'], ...(user.role !== 'student' ? [['/tuzish', 'Tuzish', 'pen']] : []), ['/reyting', 'Reyting', 'rank'], ['/profil', 'Profil', 'user']];
+const current = (path) => (path.startsWith('/fan') ? '/' : path);
+const nav = (p) => (e) => { e.preventDefault(); go(p); };
+// Kompyuterda hamma sahifada, telefonda faqat asosiy bo'limlarda ko'rinadi
+function Top({ path, all }) {
+  const { user } = useStore(), list = [...menu(user).filter(([p]) => p !== '/profil'), ...(user.role === 'student' ? [['/obuna', 'Obuna']] : []), ...(user.role === 'owner' ? [['/admin', 'Boshqaruv']] : [])];
+  const cur = path.startsWith('/admin') ? '/admin' : current(path);
+  return html`<header class=${`topbar ${all ? '' : 'desk'}`}><div><a class="brand" href="#/" onClick=${nav('/')}><${Logo} s=${38} />UTA test markazi</a>
+    <nav aria-label="Yuqori menyu">${list.map(([p, t]) => html`<a key=${p} href=${`#${p}`} aria-current=${cur === p ? 'page' : undefined} onClick=${nav(p)}>${t}</a>`)}</nav><span class="grow"></span><${Theme} /><a href="#/profil" aria-label="Profil" onClick=${nav('/profil')}><${Ava} src=${user.avatar} name=${user.full_name} size=${42} /></a></div></header>`;
+}
 function Tabs({ path }) {
-  const { user } = useStore();
-  const list = [['/', 'Testlar', 'sheet'], ['/darslik', 'Darsliklar', 'book'], ...(user.role !== 'student' ? [['/tuzish', 'Tuzish', 'pen']] : []), ['/reyting', 'Reyting', 'rank'], ['/profil', 'Profil', 'user']];
-  const cur = path.startsWith('/fan') ? '/' : path;
-  return html`<nav class="tabs" aria-label="Asosiy bo'limlar">${list.map(([p, t, i]) => html`<a key=${p} href=${`#${p}`} aria-current=${cur === p ? 'page' : undefined} onClick=${(e) => { e.preventDefault(); if (path !== p) go(p); }}><${Icon} n=${i} />${t}</a>`)}</nav>`;
+  const { user } = useStore(), list = menu(user), cur = current(path);
+  return html`<nav class="tabs" aria-label="Asosiy bo'limlar">${list.map(([p, t, i]) => html`<a key=${p} href=${`#${p}`} aria-current=${cur === p ? 'page' : undefined} onClick=${(e) => { e.preventDefault(); if (path !== p) go(p); }}><span><${Icon} n=${i} /></span>${p === '/' ? 'Testlar' : t}</a>`)}</nav>`;
 }
 function App() {
   const s = useStore(), route = useRoute(), [path, qs] = route.split('?');
@@ -38,7 +46,7 @@ function App() {
     for (const r of ROUTES) { const m = r.re.exec(path); if (m) { hit = { ...r, p: m.groups || {} }; break; } }
     if (!hit || !allowed(hit.need, s.user)) hit = { V: Home, p: {} };
     tabs = ROOTS.includes(path) || path.startsWith('/fan/') || hit.V === Home;
-    body = html`<${hit.V} key=${path} ...${hit.p} q=${q} fan=${q.fan} />`;
+    body = html`${hit.V !== Take && html`<${Top} path=${path} all=${tabs} />`}<${hit.V} key=${path} ...${hit.p} q=${q} fan=${q.fan} />`;
   }
   return html`${body}${tabs && html`<${Tabs} path=${path} />`}<${Toasts} /><${Confirms} />`;
 }

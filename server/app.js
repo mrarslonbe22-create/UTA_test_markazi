@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import path from 'node:path';
 import { ROOT, webhookSecret } from './config.js';
 import { HttpError, safeEqual } from './util.js';
@@ -39,6 +40,7 @@ export function createApp() {
   });
 
   app.use(serve);
+  app.use(compression()); // Telefon internetida ilova 3-4 barobar tez ochiladi
   const api = express.Router();
   api.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   api.use(upload);
@@ -53,8 +55,9 @@ export function createApp() {
   const nm = (...p) => express.static(path.join(ROOT, 'node_modules', ...p), { maxAge: '30d', index: false });
   app.use('/vendor/katex', nm('katex', 'dist'));
   app.use('/vendor/htm', nm('htm', 'preact'));
-  app.use('/vendor/geologica', nm('@fontsource-variable', 'geologica', 'files'));
-  app.use('/vendor/golos', nm('@fontsource-variable', 'golos-text', 'files'));
+  app.use('/vendor/bricolage', nm('@fontsource-variable', 'bricolage-grotesque', 'files'));
+  app.use('/vendor/onest', nm('@fontsource-variable', 'onest', 'files'));
+  app.use('/img', express.static(path.join(ROOT, 'public', 'img'), { maxAge: '7d', index: false }));
   app.use(express.static(path.join(ROOT, 'public'), { maxAge: 0, etag: true, index: 'index.html' }));
   app.use((req, res) => (req.method === 'GET' && req.accepts('html') ? res.sendFile(path.join(ROOT, 'public', 'index.html')) : res.sendStatus(404)));
 

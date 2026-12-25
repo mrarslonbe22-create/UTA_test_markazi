@@ -11,7 +11,13 @@ const P = {
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', up: 'M12 19V6M6 11l6-6 6 6', down: 'M12 5v13M6 13l6 6 6-6', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4', key: 'M15 13a4.5 4.5 0 1 0-4.3-3.200L4 16.500V20h3.500v-2.500H10V15l1.7-1.700c.9.5 2 .7 3.3-.3zM15.5 8.500h.01', text: 'M5 6h14M5 11h14M5 16h9', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 3-5 6.5-5s6.5 1.5 6.5 5M16 4.500a3.5 3.5 0 0 1 0 6.300M18 15.300c2.2.6 3.5 2.1 3.5 4.7', out: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', ticket: 'M4 7h16v4a1.5 1.5 0 0 0 0 3v4H4v-4a1.5 1.5 0 0 0 0-3zM14 7v11'
 };
 export const Icon = ({ n, s }) => html`<svg class=${`i ${s ? 's' : ''}`} viewBox="0 0 24 24" aria-hidden="true"><path d=${P[n]} /></svg>`;
-export const Logo = ({ sm }) => html`<span class=${`logo-dots ${sm ? 'sm' : ''}`} aria-hidden="true"><i>U</i><i>T</i><i>A</i></span>`;
+export const Emo = ({ n, s = 24 }) => html`<img class="emo" src=${`/img/e/${n}.svg`} alt="" width=${s} height=${s} />`;
+export const Logo = ({ s = 60 }) => html`<span class="logo" style=${`width:${s}px;height:${s}px`} aria-hidden="true"><${Emo} n="cap" s=${Math.round(s * 0.6)} /></span>`;
+// Har fanning o'z belgisi va rangi bor
+const SUBJ = { matematika: ['ruler', '#5b57f0'], fizika: ['magnet', '#e0453f'], kimyo: ['flask', '#0d9488'], biologiya: ['dna', '#16a34a'], tarix: ['temple', '#c2660c'], huquq: ['scale', '#8b45ef'], 'ona-tili': ['book', '#0284c7'], 'rus-tili': ['dolls', '#db2777'], 'ingliz-tili': ['uk', '#3157d5'] };
+export const color = (slug) => SUBJ[slug]?.[1] || '#5b57f0';
+export const SubIcon = ({ slug, small }) => html`<span class=${`tile ${small ? 's' : ''}`} style=${`--c:${color(slug)}`} aria-hidden="true"><${Emo} n=${SUBJ[slug]?.[0] || 'books'} s=${small ? 24 : 29} /></span>`;
+export const Theme = () => { const [t, setT] = useState(document.documentElement.dataset.theme); return html`<button type="button" class="sq" aria-label=${t === 'dark' ? 'Kunduzgi rejim' : 'Tungi rejim'} onClick=${() => setT(window.utaTheme())}><${Emo} n=${t === 'dark' ? 'sun' : 'moon'} s=${22} /></button>`; };
 
 /* ---------- Xabarchalar ---------- */
 let push = () => {};
@@ -72,13 +78,13 @@ function Pass({ c, on }) {
   const [show, setShow] = useState(false);
   return html`<div class="pass"><input type=${show ? 'text' : 'password'} ...${c} onInput=${on} autocapitalize="none" autocorrect="off" /><button type="button" class="icon-btn" aria-label=${show ? 'Parolni yashirish' : "Parolni ko'rsatish"} aria-pressed=${String(show)} onClick=${() => setShow(!show)}><${Icon} n="eye" /></button></div>`;
 }
-export const Empty = ({ title, children }) => html`<div class="sheet form empty"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h3>${title}</h3>${children}</div>`;
+export const Empty = ({ title, icon = 'mailbox', children }) => html`<div class="sheet empty"><${Emo} n=${icon} s=${56} /><h3>${title}</h3>${children}</div>`;
 export function State({ load, children }) {
   if (load.data && !load.stale) return children(load.data);
-  if (load.error && !load.stale) return html`<${Empty} title=${load.error.status === 0 ? 'Internet yo\'q' : 'Ochilmadi'}><p class="muted">${load.error.message}</p><${Btn} cls="quiet" onClick=${load.reload}>Qayta urinish</${Btn}></${Empty}>`;
+  if (load.error && !load.stale) return html`<${Empty} title=${load.error.status === 0 ? 'Internet yo\'q' : 'Ochilmadi'}><p class="muted">${load.error.message}</p><${Btn} cls="quiet" onClick=${load.reload}>Qayta urinish</${Btn}><button type="button" class="link" onClick=${() => back()}>Orqaga</button></${Empty}>`;
   return html`<div class="load"><${Spin} /></div>`;
 }
-export const Head = ({ title, sub, onBack, children }) => html`<header class="head"><button type="button" class="icon-btn" style="margin-left:-10px" aria-label="Orqaga" onClick=${() => (onBack ? onBack() : back())}><${Icon} n="back" /></button><div class="grow"><h1 style="font-size:1.375rem">${title}</h1>${sub && html`<p class="muted small">${sub}</p>`}</div>${children}</header>`;
+export const Head = ({ title, sub, slug, onBack, children }) => html`<header class="head"><button type="button" class="sq" aria-label="Orqaga" onClick=${() => (onBack ? onBack() : back())}><${Icon} n="back" /></button>${slug && html`<${SubIcon} slug=${slug} small />`}<div class="grow"><h1 style="font-size:1.4375rem">${title}</h1>${sub && html`<p class="muted small">${sub}</p>`}</div>${children}</header>`;
 
 export function Modal({ title, onClose, children }) {
   const ref = useRef();
@@ -126,4 +132,4 @@ export function Pick({ accept = 'image/*', multiple, onPick, cls = 'quiet sm', i
   const on = async (e) => { const f = [...e.target.files]; e.target.value = ''; if (!f.length) return; setWait(true); try { await onPick(multiple ? f : f[0]); } catch (x) { fail(x); } finally { setWait(false); } };
   return html`<${Btn} cls=${cls} icon=${icon} busy=${wait || busy} onClick=${() => { ref.current.click(); }}>${children}</${Btn}><input ref=${ref} type="file" accept=${accept} multiple=${multiple} hidden onChange=${on} />`;
 }
-export const Paid = ({ on }) => (on ? html`<span class="tag paid">Pullik</span>` : html`<span class="tag">Bepul</span>`);
+export const Paid = ({ on }) => (on ? html`<span class="tag paid"><${Emo} n="star" s=${14} />Pullik</span>` : html`<span class="tag free">Bepul</span>`);

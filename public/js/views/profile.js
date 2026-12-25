@@ -1,27 +1,27 @@
 import { html, useState, useRef, useLoad, useStore, set, store, go, session, post, put, day, left, spent, openLink, haptic, useEffect } from '../core.js';
-import { State, Icon, Btn, Field, Head, Ava, Pick, Empty, confirm, toast, uploadImage } from '../ui.js';
+import { State, Icon, Emo, Btn, Field, Head, Ava, Pick, Empty, confirm, toast, uploadImage } from '../ui.js';
 
 const ROLE = { student: "O'quvchi", teacher: "O'qituvchi", owner: 'Bosh admin' };
 export function Profile() {
   const { user } = useStore(), load = useLoad('/me/progress');
-  const Row = ({ icon, title, sub, to, onClick, bad }) => html`<button type="button" class="line" onClick=${onClick || (() => go(to))} style=${bad ? 'color:var(--bad)' : ''}><${Icon} n=${icon} /><span class="grow"><span class="title">${title}</span>${sub && html`<br /><span class="small muted">${sub}</span>`}</span><${Icon} n="next" s /></button>`;
+  const Row = ({ icon, title, sub, to, onClick, bad }) => html`<button type="button" class="line" onClick=${onClick || (() => go(to))} style=${bad ? 'color:var(--bad)' : ''}><span class="tile s" style=${bad ? '--c:var(--bad)' : ''}>${icon === 'out' ? html`<${Icon} n="out" />` : html`<${Emo} n=${icon} s=${24} />`}</span><span class="grow"><span class="title">${title}</span>${sub && html`<br /><span class="small muted">${sub}</span>`}</span><${Icon} n="next" s /></button>`;
   const until = user.role === 'teacher' ? user.teacher_until : user.student_until;
   const subText = user.role === 'owner' ? null : user.role === 'teacher' && user.teacher_active && !until ? "O'qituvchi, muddatsiz" : until && left(until) > 0 ? `${day(until)} gacha, ${left(until)} kun qoldi` : user.credits ? `${user.credits} ta bir martalik test` : 'Obuna yo\'q';
   const logout = async () => { if (await confirm({ title: 'Akkauntdan chiqasizmi?', text: 'Keyingi safar nik va parol so\'raladi.', yes: 'Chiqish' })) { await post('/auth/logout').catch(() => {}); session.set(null); set({ user: null, account: user.nick }); } };
-  return html`<main class="page tabs-on"><header class="row" style="gap:16px"><${Ava} src=${user.avatar} name=${user.full_name} size=${72} /><div class="grow"><h1>${user.full_name}</h1><p class="muted">${user.nick}, ${ROLE[user.role].toLowerCase()}</p></div></header>
-    ${user.role === 'owner' && html`<div class="sheet form marks"><${Row} icon="gear" title="Boshqaruv" sub="Odamlar, promokodlar, kanallar, sozlamalar" to="/admin" /></div>`}
+  return html`<main class="page tabs-on"><header class="sheet pad row" style="gap:16px"><${Ava} src=${user.avatar} name=${user.full_name} size=${72} /><div class="grow"><h1 style="font-size:1.5rem">${user.full_name}</h1><p class="muted">${user.nick}</p><span class=${`tag ${user.role === 'owner' ? 'paid' : user.premium ? 'ok' : ''}`} style="margin-top:6px">${user.role === 'owner' && html`<${Emo} n="crown" s=${15} />`}${user.role === 'student' && user.premium ? "O'quvchi, obuna faol" : ROLE[user.role]}</span></div></header>
+    ${user.role === 'owner' && html`<div class="sheet"><${Row} icon="gear" title="Boshqaruv" sub="Odamlar, promokodlar, kanallar, sozlamalar" to="/admin" /></div>`}
     <${State} load=${load}>${(d) => html`<${Growth} d=${d} />`}</${State}>
     <div class="sheet">${user.role !== 'owner' && html`<${Row} icon="ticket" title="Obuna va promokod" sub=${subText} to="/obuna" />`}
-      <${Row} icon="user" title="Profilni tahrirlash" sub="Rasm, ism, nik" to="/profil/tahrir" /><${Row} icon="key" title="Parolni o'zgartirish" to="/profil/parol" />
-      <${Row} icon="send" title="Adminga yozish" sub=${`@${store.config.contact}`} onClick=${() => openLink(`https://t.me/${store.config.contact}`)} /><${Row} icon="out" title="Chiqish" onClick=${logout} bad /></div></main>`;
+      <${Row} icon="pencil" title="Profilni tahrirlash" sub="Rasm, ism, nik" to="/profil/tahrir" /><${Row} icon="key" title="Parolni o'zgartirish" to="/profil/parol" />
+      <${Row} icon="chat" title="Adminga yozish" sub=${`@${store.config.contact}`} onClick=${() => openLink(`https://t.me/${store.config.contact}`)} /><${Row} icon="out" title="Chiqish" onClick=${logout} bad /></div></main>`;
 }
 
 /* ---------- O'sish jadvali ---------- */
 function Growth({ d }) {
   const [sub, setSub] = useState(''), [table, setTable] = useState(false), list = d.history.filter((x) => !sub || x.subject_id === Number(sub));
-  if (!d.history.length) return html`<${Empty} title="O'sish jadvalingiz shu yerda chiqadi"><p class="muted">Birinchi testni yeching, har natija grafikka qo'shiladi.</p><${Btn} cls="quiet sm" onClick=${() => go('/')}>Test tanlash</${Btn}></${Empty}>`;
-  return html`<section class="stack"><h2>O'sishim</h2>
-    <div class="stats"><div><b class="num">${d.total.n}</b><span class="small muted">test yechilgan</span></div><div><b class="num">${d.total.avg}%</b><span class="small muted">o'rtacha natija</span></div><div><b class="num">${d.streak}</b><span class="small muted">kun ketma-ket</span></div></div>
+  if (!d.history.length) return html`<${Empty} icon="up" title="O'sish jadvalingiz shu yerda chiqadi"><p class="muted">Birinchi testni yeching, har natija grafikka qo'shiladi.</p><${Btn} cls="quiet sm" onClick=${() => go('/')}>Test tanlash</${Btn}></${Empty}>`;
+  return html`<section class="stack"><h2 class="row" style="gap:8px"><${Emo} n="up" s=${26} />O'sishim</h2>
+    <div class="stats"><div><b class="num">${d.total.n}</b><span class="small muted">test yechilgan</span></div><div><b class="num">${d.total.avg}%</b><span class="small muted">o'rtacha natija</span></div><div><b class="num">${d.streak} <${Emo} n="fire" s=${20} /></b><span class="small muted">kun ketma-ket</span></div></div>
     <div class="sheet pad stack">${d.subjects.length > 1 && html`<${Field} label="Fan" value=${sub} onInput=${setSub} options=${[['', 'Hamma fanlar'], ...d.subjects.map((s) => [s.id, s.name])]} />`}
       <div class="row"><b class="grow small">Natijalar, foizda</b><button type="button" class="link small" onClick=${() => setTable(!table)}>${table ? 'Grafik' : 'Jadval'}</button></div>
       ${table ? html`<div style="max-height:320px;overflow:auto"><table class="t"><thead><tr><th>Sana</th><th>Test</th><th class="right">Natija</th></tr></thead><tbody>${[...list].reverse().map((x) => html`<tr key=${x.id}><td class="num" style="white-space:nowrap">${day(x.finished_at)}</td><td><a href=${`#/natija/${x.id}`} onClick=${(e) => { e.preventDefault(); go(`/natija/${x.id}`); }}>${x.title}</a></td><td class="right num">${x.percent}%</td></tr>`)}</tbody></table></div>` : html`<${Line} data=${list.slice(-40)} />`}</div>
@@ -81,8 +81,8 @@ export function Subscription() {
     ${user.student_until && html`<${Card} title="O'quvchi obunasi" until=${user.student_until} target="student" />`}
     ${user.credits > 0 && html`<div class="sheet pad"><b>${user.credits} ta bir martalik test</b><br /><span class="muted small">Istalgan pullik testni bir martadan yechasiz</span></div>`}
     ${!user.premium && !user.credits && html`<p class="muted">Bepul testlar hammaga ochiq. Pullik test va darsliklar obuna bilan ochiladi.</p>`}
-    <section class="sheet form pad stack"><h2>Promokod</h2><div class="stack tight"><input class="input code" aria-label="Promokod" placeholder="UTA-XXXX-XXXX" value=${code} onInput=${(e) => { setErr(''); setCode(e.target.value.toUpperCase()); }} autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" />${err && html`<span class="hint bad" role="alert">${err}</span>`}</div><${Btn} cls="block" onClick=${redeem} disabled=${!code.trim()}>Faollashtirish</${Btn}></section>
+    <section class="sheet pad stack"><h2 class="row" style="gap:8px"><${Emo} n="ticket" s=${26} />Promokod</h2><div class="stack tight"><input class="input code" aria-label="Promokod" placeholder="UTA-XXXX-XXXX" value=${code} onInput=${(e) => { setErr(''); setCode(e.target.value.toUpperCase()); }} autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" />${err && html`<span class="hint bad" role="alert">${err}</span>`}</div><${Btn} cls="block" onClick=${redeem} disabled=${!code.trim()}>Faollashtirish</${Btn}></section>
     <section class="stack"><h2>Promokodni qanday olaman?</h2><p class="muted">Kerakli turini tanlang, admin bilan chat ochiladi. To'lovdan keyin admin promokod yuboradi.</p>
-      <div class="sheet">${config.tariffs.map((t, n) => html`<div key=${n} class="line wrap"><span class="grow"><span class="title">${t.name}</span><br /><span class="small muted">${t.note}</span><br /><b>${t.price}</b></span><${Btn} cls="quiet sm" icon="send" onClick=${() => { order(t); }}>Yozish</${Btn}></div>`)}</div></section>
+      ${config.tariffs.map((t, n) => html`<div key=${n} class=${`plan ${n === 0 ? 'gold' : ''}`}><div class="row"><${Emo} n=${t.target === 'teacher' ? 'write' : n === 0 ? 'star' : 'ticket'} s=${28} /><h3 class="grow">${t.name}</h3></div><p class="price">${t.price}</p><p class="small muted">${t.note}</p><${Btn} cls=${n === 0 ? 'sun' : 'quiet'} icon="send" onClick=${() => { order(t); }}>Adminga yozish</${Btn}></div>`)}</section>
     ${log.data?.log.length > 0 && html`<section class="stack"><h2>Tarix</h2><div class="sheet">${log.data.log.map((l, n) => html`<div key=${n} class="line" style="min-height:48px"><span class="grow">${ACT(l)}<br /><span class="small muted">${l.target === 'teacher' ? "O'qituvchi obunasi" : l.note || 'Obuna'}</span></span><span class="small muted">${day(l.created_at)}</span></div>`)}</div></section>`}</main>`;
 }

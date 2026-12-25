@@ -25,7 +25,7 @@ r.get('/subjects', async (req, res) => {
 
 /* ---------- Testlar ro'yxati ---------- */
 const LIST = `SELECT t.id, t.title, t.note, t.level, t.is_paid, t.time_limit, t.feedback, t.attempts_limit, t.shuffle, t.status, t.author_id, t.created_at,
-    s.id AS subject_id, s.name AS subject, s.glyph, u.nick AS author, u.full_name AS author_name,
+    s.id AS subject_id, s.name AS subject, s.slug, u.nick AS author, u.full_name AS author_name,
     (SELECT count(*)::int FROM questions x WHERE x.test_id=t.id AND NOT x.removed) AS questions,
     (SELECT count(*)::int FROM attempts a WHERE a.test_id=t.id AND a.finished_at IS NOT NULL) AS plays,
     mine.best, mine.n::int AS my_attempts
@@ -213,7 +213,7 @@ r.get('/me/progress', async (req, res) => {
   const history = await q(`SELECT a.id, a.percent, a.correct, a.total, a.seconds, a.finished_at, t.title, t.subject_id, s.name AS subject
     FROM attempts a JOIN tests t ON t.id=a.test_id JOIN subjects s ON s.id=t.subject_id
     WHERE a.user_id=$1 AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC, a.id DESC LIMIT 200`, [uid]);
-  const subjects = await q(`SELECT s.id, s.name, count(*)::int AS n, round(avg(a.percent))::int AS avg, sum(a.correct)::int AS correct, sum(a.total)::int AS total
+  const subjects = await q(`SELECT s.id, s.slug, s.name, count(*)::int AS n, round(avg(a.percent))::int AS avg, sum(a.correct)::int AS correct, sum(a.total)::int AS total
     FROM attempts a JOIN tests t ON t.id=a.test_id JOIN subjects s ON s.id=t.subject_id WHERE a.user_id=$1 AND a.finished_at IS NOT NULL GROUP BY s.id ORDER BY s.sort`, [uid]);
   const days = await q(`SELECT DISTINCT (finished_at AT TIME ZONE 'Asia/Tashkent')::date::text AS d FROM attempts WHERE user_id=$1 AND finished_at > now() - interval '90 days' ORDER BY d DESC`, [uid]);
   const today = (n) => new Date(Date.now() + 5 * 3_600_000 - n * 86_400_000).toISOString().slice(0, 10);
