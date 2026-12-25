@@ -87,3 +87,14 @@ test('parol va token ochiq saqlanmaydi', async () => {
   assert.equal(await db.one('SELECT 1 FROM sessions WHERE token_hash=$1', [s.token]), null);
   assert.ok(calls.length > 0);
 });
+test("hostingda ADMIN_PASSWORD almashsa admin paroli yangilanadi, ilovadagisi bekorga bosilmaydi", async () => {
+  const { config } = await import('../server/config.js'), { ensureOwner } = await import('../server/auth.js');
+  const login = async (password) => (await api('POST', '/auth/login', { body: { nick: 'maxsudali_00', password, initData: initData(OWNER_TG) } })).status;
+  const t = await owner();
+  assert.equal((await api('PUT', '/me/password', { token: t, body: { old: OWNER_PASS, password: 'ilovada-qoyilgan' } })).ok, true);
+  await ensureOwner();
+  assert.equal(await login('ilovada-qoyilgan'), 200, 'server qayta yonganda ilovadagi parol qoladi');
+  config.ownerPassword = 'renderda-yangi'; await ensureOwner();
+  assert.equal(await login('renderda-yangi'), 200); assert.equal(await login('ilovada-qoyilgan'), 401);
+  config.ownerPassword = OWNER_PASS; await ensureOwner(); assert.equal(await login(OWNER_PASS), 200);
+});

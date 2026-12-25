@@ -1,6 +1,6 @@
 import { config, telegramRequired } from './config.js';
-import { q, one, settings } from './db.js';
-import { HttpError, sha, token, fileUrl, hashPassword } from './util.js';
+import { q, one, settings, rawSetting, setSetting } from './db.js';
+import { HttpError, sha, sign, token, fileUrl, hashPassword } from './util.js';
 import { missingChannels } from './telegram.js';
 
 const SESSION_DAYS = 180;
@@ -89,8 +89,18 @@ export async function changeSub(run, { userId, target, days, byId, note = '' }) 
 
 /* ---------- Bosh admin akkaunti ---------- */
 export async function ensureOwner() {
-  const exists = await one("SELECT id FROM users WHERE role='owner'");
-  if (exists) return;
+  const exists = await one("SELECT id, telegram_id FROM users WHERE role='owner'");
+  const mark = config.ownerPassword && sign('owner-password:' + config.ownerPassword), seen = await rawSetting('_owner_password');
+  if (exists) {
+    if (!mark || seen === mark) return;
+    // ADMIN_PASSWORD hostingda almashtirilsa, admin paroli ham yangilanadi. Almashtirilmagan bo'lsa, ilovada qo'yilgan parolga tegilmaydi.
+    if (seen || !exists.telegram_id) {
+      await q('UPDATE users SET password_hash=$2 WHERE id=$1', [exists.id, await hashPassword(config.ownerPassword)]);
+      await q('DELETE FROM sessions WHERE user_id=$1', [exists.id]);
+      console.log("Bosh admin paroli ADMIN_PASSWORD bo'yicha yangilandi");
+    }
+    return setSetting('_owner_password', mark);
+  }
   if (!config.ownerPassword) {
     if (config.production) throw new Error('ADMIN_PASSWORD sozlanmagan. Bosh admin paroli hosting sozlamasida berilishi kerak.');
     console.warn('ADMIN_PASSWORD berilmagan, bosh admin yaratilmadi (.env faylini to\'ldiring).');
@@ -100,5 +110,6 @@ export async function ensureOwner() {
   await q(`INSERT INTO users(nick,nick_key,full_name,password_hash,role) VALUES($1,$2,'Bosh admin',$3,'owner')
     ON CONFLICT(nick_key) DO UPDATE SET role='owner', password_hash=excluded.password_hash`,
   [config.ownerNick, config.ownerNick.toLowerCase(), hash]);
+  await setSetting('_owner_password', mark);
   console.log(`Bosh admin yaratildi: ${config.ownerNick}`);
 }

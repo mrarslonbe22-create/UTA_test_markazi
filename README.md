@@ -22,7 +22,7 @@ Hammasi bepul. Server Render'da `uta-markazi` nomi bilan turadi, unga uchta maxf
 
 Loyiha tayyor bo'lgach yuqoridagi **Connect** → **Direct** → **Session pooler** manzilini nusxalang. Ichidagi parol o'rniga tegmang: baza parolini alohida `DATABASE_PASSWORD` qatoriga yozasiz. *Direct connection* emas: u Render'ning bepul serverida ishlamaydi.
 
-**3. `ADMIN_PASSWORD`.** Bosh admin paroli, kamida 6 ta belgi.
+**3. `ADMIN_PASSWORD`.** Bosh admin paroli, kamida 6 ta belgi. Esdan chiqsa, shu qiymatni o'zgartirib saqlang, admin paroli yangilanadi.
 
 Render → `uta-markazi` → **Environment** → uchalasini qo'shing → **Save, rebuild, and deploy**. Biror narsa xato bo'lsa, server manzilini brauzerda oching: nima yetishmayotgani o'zbekcha yozib turadi.
 
