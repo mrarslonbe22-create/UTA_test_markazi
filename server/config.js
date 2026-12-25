@@ -12,10 +12,16 @@ if (process.env.NODE_ENV !== 'test' && fs.existsSync(envFile)) process.loadEnvFi
 const env = process.env;
 const str = (k, d = '') => (env[k] ?? '').trim() || d;
 
+// Parolni manzil ichiga qo'lda yozish shart emas: DATABASE_PASSWORD alohida berilsa, o'zimiz joyiga qo'yamiz (maxsus belgilari bilan)
+export function databaseUrl(url, password) {
+  if (!url || !password) return url;
+  return url.replace(/^(postgres(?:ql)?:\/\/[^:@/]+)(?::.*)?@([^@]*)$/, (_, user, rest) => `${user}:${encodeURIComponent(password)}@${rest}`);
+}
+
 export const config = {
   port: Number(str('PORT', '3000')),
   production: env.NODE_ENV === 'production',
-  databaseUrl: str('DATABASE_URL'),
+  databaseUrl: databaseUrl(str('DATABASE_URL'), str('DATABASE_PASSWORD')),
   dataDir: str('DATA_DIR', path.join(ROOT, 'data', 'pg')),
   botToken: str('BOT_TOKEN'),
   tgApi: str('TG_API_ROOT', 'https://api.telegram.org'),
@@ -42,7 +48,7 @@ if (config.production) {
   // Hosting diski vaqtinchalik: bazasiz ishga tushsa, hamma ma'lumot har qayta yurganda o'chib ketadi
   if (!config.databaseUrl) problems.push(['DATABASE_URL', "Supabase'dagi Session pooler manzili"]);
   else if (!/^postgres(ql)?:\/\/.+@.+/.test(config.databaseUrl)) problems.push(['DATABASE_URL', 'Manzil postgresql:// bilan boshlanishi kerak']);
-  else if (/\[.*\]/.test(config.databaseUrl)) problems.push(['DATABASE_URL', "[YOUR-PASSWORD] o'rniga baza parolini yozing, qavslarsiz"]);
+  else if (/:\[[^@]*\]@/.test(config.databaseUrl) || !/^postgres(ql)?:\/\/[^:@/]+:[^@]+@/.test(config.databaseUrl)) problems.push(['DATABASE_PASSWORD', "Supabase loyihasini ochganda qo'ygan baza parolingiz. Esingizda bo'lmasa: Supabase → Connect → Reset database password"]);
   if (config.ownerPassword.length < 6) problems.push(['ADMIN_PASSWORD', 'Bosh admin paroli, kamida 6 ta belgi']);
   if (config.secret.length < 32) problems.push(['APP_SECRET', "Kamida 32 belgi bo'lsin yoki umuman o'chirib tashlang"]);
 }

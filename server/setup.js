@@ -12,10 +12,10 @@ export const setupHandler = (list) => (req, res) => {
 
 export function dbProblem(e) {
   const c = e.code || '', m = String(e.message || '');
-  if (c === '28P01' || /password authentication|SASL/i.test(m)) return "Baza paroli noto'g'ri. Supabase'da parolni yangilab, manzilga qayta yozing.";
+  if (c === '28P01' || /password authentication|SASL/i.test(m)) return "Baza paroli noto'g'ri. Supabase → Connect → Reset database password orqali yangilang va DATABASE_PASSWORD ga qo'ying.";
   if (['ENOTFOUND', 'ENETUNREACH', 'EHOSTUNREACH', 'EAI_AGAIN'].includes(c) || e.errors?.some((x) => x.code === 'ENETUNREACH')) return "Bazaga yo'l topilmadi. Direct connection emas, Session pooler manzilini qo'ying.";
   if (/tenant|user not found/i.test(m)) return "Supabase bu loyihani tanimadi. Session pooler manzilini boshidan oxirigacha qayta nusxalang.";
   if (['ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET'].includes(c) || /timeout/i.test(m)) return "Baza javob bermayapti. Supabase loyihasi to'xtab qolmaganini tekshiring. Har 30 soniyada qayta urinyapman.";
-  if (c === 'ERR_INVALID_URL') return "Manzil noto'g'ri yozilgan. Parolda @ # / ? kabi belgilar bo'lsa, faqat harf va raqamli parol qo'ying.";
+  if (c === 'ERR_INVALID_URL') return "Manzil noto'g'ri yozilgan. Session pooler manzilini qayta nusxalang.";
   return `Bazaga ulanib bo'lmadi (${c || e.name}). Manzilni tekshiring.`;
 }

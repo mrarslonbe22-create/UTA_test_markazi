@@ -20,7 +20,7 @@ Hammasi bepul. Server Render'da `uta-markazi` nomi bilan turadi, unga uchta maxf
 - *Database password*: faqat harf va raqamlardan iborat parol qo'ying va saqlab oling
 - *Region*: **Central EU (Frankfurt)**
 
-Loyiha tayyor bo'lgach yuqoridagi **Connect** → **Session pooler** manzilini nusxalang va `[YOUR-PASSWORD]` o'rniga o'sha parolni yozing. *Direct connection* emas: u Render'ning bepul serverida ishlamaydi.
+Loyiha tayyor bo'lgach yuqoridagi **Connect** → **Direct** → **Session pooler** manzilini nusxalang. Ichidagi parol o'rniga tegmang: baza parolini alohida `DATABASE_PASSWORD` qatoriga yozasiz. *Direct connection* emas: u Render'ning bepul serverida ishlamaydi.
 
 **3. `ADMIN_PASSWORD`.** Bosh admin paroli, kamida 6 ta belgi.
 
