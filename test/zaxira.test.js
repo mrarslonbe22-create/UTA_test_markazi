@@ -7,7 +7,8 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { api, student, owner, db, shutdown, calls, PNG, OWNER_TG } from './lib/helper.js';
 import { parseText } from '../public/js/parse.js';
-const { makeBackup, sendBackup, remind, hourly } = await import('../server/jobs.js');
+const { makeBackup, sendBackup, remind, hourly, awakeNow } = await import('../server/jobs.js');
+const { config } = await import('../server/config.js');
 after(shutdown);
 const t = await owner();
 
@@ -41,6 +42,11 @@ test('soatlik ish muddati tugagan testni yakunlaydi', async () => {
   await db.q("UPDATE attempts SET started_at=now()-interval '3 hours', deadline=now()-interval '2 hours' WHERE id=$1", [attempt]);
   await hourly();
   assert.ok((await db.one('SELECT finished_at FROM attempts WHERE id=$1', [attempt])).finished_at);
+});
+test('server tungi soatlardan tashqari uyg\'oq turadi', () => {
+  const at = (utc) => awakeNow(Date.UTC(2026, 11, 25, utc)); // Toshkent vaqti = UTC + 5
+  config.keepAwake = 'true'; assert.deepEqual([20, 21, 23, 0, 7].map(at), [true, false, false, true, true]);
+  config.keepAwake = 'always'; assert.equal(at(22), true); config.keepAwake = ''; assert.equal(at(7), false);
 });
 test('matndan test ajratish', () => {
   const q = parseText(`1. 2+2 nechaga teng?\nA) 3\n*B) 4\nC) 5\nIzoh: oson\n\n2) Poytaxt?\nA. Toshkent\nB. Buxoro\nJavob: A\n3. Yozing\nJavob: 12; 12 sm\n4. Необходимо\nА) да\nБ) нет\nОтвет: Б\n5. Javobsiz\nA) x\nB) y`);

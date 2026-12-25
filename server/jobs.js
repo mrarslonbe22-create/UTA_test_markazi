@@ -78,6 +78,8 @@ export async function broadcast(text) {
 }
 
 /* ---------- Soatlik ishlar ---------- */
+// Oylik bepul soat (750) boshqa xizmatlarga ham yetishi uchun tungi 2 dan 5 gacha server dam oladi. Bu paytda kim kirsa, bir daqiqada uyg'onadi.
+export const awakeNow = (now = Date.now()) => { const h = new Date(now + 5 * 3_600_000).getUTCHours(); return config.keepAwake === 'always' || (config.keepAwake === 'true' && !(h >= 2 && h < 5)); };
 export async function hourly() {
   const jobs = {
     'muddati tugagan testlar': async () => { for (const a of await q("SELECT * FROM attempts WHERE finished_at IS NULL AND deadline < now() - interval '1 minute' LIMIT 500")) await finish(a); },
@@ -93,5 +95,5 @@ export async function startJobs() {
   setTimeout(hourly, 60_000).unref();
   setInterval(hourly, 3_600_000).unref();
   // Bepul hostingda 15 daqiqa so'rov bo'lmasa server uxlab qoladi
-  if (config.keepAwake && config.publicUrl) setInterval(() => fetch(`${config.publicUrl}/health`).catch(() => {}), 10 * 60_000).unref();
+  if (config.keepAwake && config.publicUrl) setInterval(() => { if (awakeNow()) fetch(`${config.publicUrl}/health`).catch(() => {}); }, 10 * 60_000).unref();
 }

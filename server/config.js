@@ -23,23 +23,28 @@ export const config = {
   ownerNick: str('ADMIN_LOGIN', 'maxsudali_00'),
   ownerPassword: str('ADMIN_PASSWORD'),
   ownerTg: str('ADMIN_TELEGRAM', 'Maxsudali_00').replace(/^@|^https?:\/\/t\.me\//i, ''),
-  keepAwake: str('KEEP_AWAKE') === 'true',
+  keepAwake: str('KEEP_AWAKE'), // true: kunduzi uyg'oq, always: kechayu kunduz
   seedDemo: str('SEED_DEMO', 'true') !== 'false',
   secret: str('APP_SECRET')
 };
 
 if (!config.secret) {
-  if (config.production) throw new Error("APP_SECRET sozlanmagan. Hosting sozlamalarida uzun tasodifiy qiymat bering (kamida 32 belgi).");
-  config.secret = 'faqat-kompyuterda-sinash-uchun-kalit';
+  // Alohida kalit berilmasa, u bot tokenidan hosil qilinadi: token ham maxfiy va bazada turmaydi
+  config.secret = config.botToken ? crypto.createHash('sha256').update('uta-app-secret:' + config.botToken).digest('hex') : 'faqat-kompyuterda-sinash-uchun-kalit';
 }
-if (config.production && config.secret.length < 32) throw new Error('APP_SECRET kamida 32 belgi bo\'lsin.');
-if (config.production && !config.databaseUrl) {
-  // Hosting diski vaqtinchalik: bazasiz ishga tushsa, hamma ma'lumot har qayta yurganda o'chib ketadi.
-  throw new Error("DATABASE_URL sozlanmagan. Doimiy PostgreSQL manzilini bering, aks holda ma'lumotlar saqlanmaydi.");
-}
-if (config.production && !config.botToken) {
+
+// Serverda nima yetishmayotgani. Bo'sh bo'lmasa ilova ishga tushmaydi, o'rniga sozlash sahifasi ko'rinadi (qiymatlarning o'zi ko'rsatilmaydi).
+export const problems = [];
+if (config.production) {
   // Botsiz foydalanuvchi kimligini Telegram tasdiqlay olmaydi, bosh admin ham faqat parol bilan himoyalangan bo'lib qoladi
-  throw new Error('BOT_TOKEN sozlanmagan. BotFather bergan tokenni hosting sozlamasiga qo\'shing.');
+  if (!config.botToken) problems.push(['BOT_TOKEN', 'Telegramda @BotFather bergan token']);
+  else if (!/^\d{6,}:[\w-]{30,}$/.test(config.botToken)) problems.push(['BOT_TOKEN', "Token to'liq nusxalanmagan. U shunday ko'rinadi: 1234567890:AAE..."]);
+  // Hosting diski vaqtinchalik: bazasiz ishga tushsa, hamma ma'lumot har qayta yurganda o'chib ketadi
+  if (!config.databaseUrl) problems.push(['DATABASE_URL', "Supabase'dagi Session pooler manzili"]);
+  else if (!/^postgres(ql)?:\/\/.+@.+/.test(config.databaseUrl)) problems.push(['DATABASE_URL', 'Manzil postgresql:// bilan boshlanishi kerak']);
+  else if (/\[.*\]/.test(config.databaseUrl)) problems.push(['DATABASE_URL', "[YOUR-PASSWORD] o'rniga baza parolini yozing, qavslarsiz"]);
+  if (config.ownerPassword.length < 6) problems.push(['ADMIN_PASSWORD', 'Bosh admin paroli, kamida 6 ta belgi']);
+  if (config.secret.length < 32) problems.push(['APP_SECRET', "Kamida 32 belgi bo'lsin yoki umuman o'chirib tashlang"]);
 }
 
 // Telegram ulangan bo'lsa, ilovaga faqat Telegram orqali kiriladi

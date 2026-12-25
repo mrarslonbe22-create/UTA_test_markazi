@@ -10,28 +10,32 @@ Telegram bot va uning ichidagi test ilovasi. Fanlar: matematika, fizika, kimyo, 
 | O'qituvchi | Test tuzish: qo'lda, tayyor matndan yoki o'z AI kaliti bilan (mavzu, rasm, PDF, Word, kutubxonadagi kitob). Savolga rasm va formula qo'yish, vaqt, izoh, natijalar tahlili |
 | Bosh admin | Obuna berish, uzaytirish, bekor qilish; promokodlar (oylik, bir martalik, o'qituvchi uchun); majburiy kanallar; o'qituvchi ruxsatlari; testlarni tasdiqlash; hammaga xabar; zaxira nusxa |
 
-## Serverga o'rnatish
+## Ishga tushirish: 3 ta qiymat
 
-**1. Bot.** Telegramda [@BotFather](https://t.me/BotFather) → `/newbot`. Bergan tokenni saqlab qo'ying, hech kimga yubormang.
+Hammasi bepul. Server Render'da `uta-markazi` nomi bilan turadi, unga uchta maxfiy qiymat kerak. Ularni faqat Render'ga yozing: kodga, chatga yoki GitHub'ga emas.
 
-**2. Baza.** [supabase.com](https://supabase.com) da bepul loyiha oching (region: Frankfurt). **Connect** → **Session pooler** manzilini nusxalab, `[YOUR-PASSWORD]` o'rniga baza parolini yozing. Aynan *Session pooler* kerak: *Direct connection* Render'da ishlamaydi.
+**1. `BOT_TOKEN`.** Telegramda [@BotFather](https://t.me/BotFather) → `/newbot` → bot nomi (masalan *UTA test markazi*) → bot manzili (`_bot` bilan tugaydi). U bergan uzun tokenni nusxalang.
 
-**3. Server.** [Render](https://dashboard.render.com) → **New** → **Blueprint** → shu repo. U uchta qiymat so'raydi:
+**2. `DATABASE_URL`.** [supabase.com](https://supabase.com) → **Continue with GitHub** → yangi loyiha:
+- *Database password*: faqat harf va raqamlardan iborat parol qo'ying va saqlab oling
+- *Region*: **Central EU (Frankfurt)**
 
-| Nomi | Qiymati |
-|---|---|
-| `BOT_TOKEN` | BotFather bergan token |
-| `DATABASE_URL` | Supabase manzili |
-| `ADMIN_PASSWORD` | Bosh admin paroli |
+Loyiha tayyor bo'lgach yuqoridagi **Connect** → **Session pooler** manzilini nusxalang va `[YOUR-PASSWORD]` o'rniga o'sha parolni yozing. *Direct connection* emas: u Render'ning bepul serverida ishlamaydi.
 
-**4. Birinchi kirish.** Botda `/start` → ilovani oching → «Nikim bor, kirish» → admin niki va paroli. Bosh admin akkaunti faqat `ADMIN_TELEGRAM` dagi Telegramdan ochiladi. Shundan keyin u parolsiz kiradi.
+**3. `ADMIN_PASSWORD`.** Bosh admin paroli, kamida 6 ta belgi.
 
-**5. Majburiy kanal.** Botni kanalga admin qiling. Bot sizga «Majburiy qilish» tugmasini yuboradi.
+Render → `uta-markazi` → **Environment** → uchalasini qo'shing → **Save, rebuild, and deploy**. Biror narsa xato bo'lsa, server manzilini brauzerda oching: nima yetishmayotgani o'zbekcha yozib turadi.
 
-## Doim ishlab turishi
+**Birinchi kirish.** Botda `/start` → «Ilovani ochish» → **Kirish** → admin niki va paroli. Bosh admin akkaunti faqat `ADMIN_TELEGRAM` dagi Telegramdan ochiladi, keyingi safar parolsiz kiradi.
 
-- **Bepul reja.** Render bepul serverni 15 daqiqa jim tursa uxlatadi. `KEEP_AWAKE=true` buning oldini oladi. Oyiga 750 soat beriladi va u hamma bepul xizmatlaringizga umumiy, shuning uchun eski xizmatlarni to'xtatib qo'ying: aks holda soat tugab, hammasi oy oxirigacha o'chadi.
-- **Pullik reja** (Starter) uxlamaydi va bunday cheklovi yo'q. O'quvchilar ko'payganda shunga o'ting.
+**Majburiy kanal.** Botni kanalga admin qiling, u sizga «Majburiy qilish» tugmasini yuboradi.
+
+## Bepul reja haqida
+
+- Render bepul serverni 15 daqiqa jim tursa uxlatadi. `KEEP_AWAKE=true` kunduzi buning oldini oladi. Tungi 2 dan 5 gacha server dam oladi: shu paytda kirgan odam bir daqiqacha kutadi.
+- Oyiga 750 soat hamma bepul xizmatlaringizga umumiy. Bu ilova 650 soatcha oladi, shuning uchun eski, keraksiz xizmatlarni to'xtatib qo'ying (**Settings → Suspend**). Soat tugasa, hammasi oy oxirigacha o'chadi.
+- Supabase bepul rejasi 500 MB baza beradi va bir hafta umuman ishlatilmasa to'xtaydi. Ilova ishlab tursa bunday bo'lmaydi.
+- Serverni boshqa joyda noldan ochish uchun repo ichida `render.yaml` bor: Render → **New** → **Blueprint**.
 
 ## Ma'lumotlar
 
