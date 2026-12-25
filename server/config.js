@@ -37,6 +37,10 @@ if (config.production && !config.databaseUrl) {
   // Hosting diski vaqtinchalik: bazasiz ishga tushsa, hamma ma'lumot har qayta yurganda o'chib ketadi.
   throw new Error("DATABASE_URL sozlanmagan. Doimiy PostgreSQL manzilini bering, aks holda ma'lumotlar saqlanmaydi.");
 }
+if (config.production && !config.botToken) {
+  // Botsiz foydalanuvchi kimligini Telegram tasdiqlay olmaydi, bosh admin ham faqat parol bilan himoyalangan bo'lib qoladi
+  throw new Error('BOT_TOKEN sozlanmagan. BotFather bergan tokenni hosting sozlamasiga qo\'shing.');
+}
 
 // Telegram ulangan bo'lsa, ilovaga faqat Telegram orqali kiriladi
 export const telegramRequired = () => !!config.botToken;
